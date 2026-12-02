@@ -6,7 +6,7 @@ import { format, startOfDay, subDays } from "date-fns";
 import { enGB, pt } from "date-fns/locale";
 import { FaArrowLeft } from "react-icons/fa";
 import { FiBarChart2 } from "react-icons/fi";
-import { Button, ColorfulText, DateInput, EmptyState, Field, Select } from "@neiist/ui";
+import { Button, ColorfulText, DateInput, EmptyState, Field, MultiSelect } from "@neiist/ui";
 import OverviewBarList from "@/components/shop/manage/overview/OverviewBarList";
 import OverviewDailyChart from "@/components/shop/manage/overview/OverviewDailyChart";
 import OverviewFinance from "@/components/shop/manage/overview/OverviewFinance";
@@ -38,8 +38,6 @@ import {
   type OverviewMetric,
   type ProductCosts,
 } from "@/utils/shop/shopOverviewUtils";
-
-const ALL_PRODUCTS = "all";
 
 type PeriodPreset = "today" | "last_7" | "last_30" | "academic_year" | "all_time";
 
@@ -86,24 +84,14 @@ export default function ShopOverview({
   const dateLocale = locale === "en" ? enGB : pt;
   const [preset, setPreset] = useState<PeriodPreset | null>("academic_year");
   const [range, setRange] = useState(() => getPresetRange("academic_year"));
-  const [productKey, setProductKey] = useState(ALL_PRODUCTS);
+  const [productKeys, setProductKeys] = useState<string[]>([]);
   const [metric, setMetric] = useState<OverviewMetric>("units");
 
-  const isProductSelected = productKey !== ALL_PRODUCTS;
-
-  const productOptions = useMemo(
-    () => [{ value: ALL_PRODUCTS, label: dict.all_products }, ...getOverviewProducts(orders)],
-    [orders, dict.all_products]
-  );
+  const productOptions = useMemo(() => getOverviewProducts(orders), [orders]);
 
   const lines = useMemo(
-    () =>
-      buildOverviewLines(
-        orders,
-        { ...range, productKey: isProductSelected ? productKey : undefined },
-        costs
-      ),
-    [orders, range, productKey, isProductSelected, costs]
+    () => buildOverviewLines(orders, { ...range, productKeys }, costs),
+    [orders, range, productKeys, costs]
   );
 
   const overview = useMemo(
@@ -145,7 +133,11 @@ export default function ShopOverview({
   const periodText = useMemo(() => {
     const from = range.from ? format(range.from, "dd/MM/yyyy") : null;
     const to = range.to ? format(range.to, "dd/MM/yyyy") : null;
-    const product = productOptions.find((option) => option.value === productKey)?.label ?? "";
+    const selected = productOptions.filter((option) => productKeys.includes(option.value));
+    const products =
+      selected.length > 0
+        ? new Intl.ListFormat(locale).format(selected.map((option) => option.label))
+        : dict.all_products;
     const period =
       from && to
         ? dict.period_range.replace("{from}", from).replace("{to}", to)
@@ -154,8 +146,8 @@ export default function ShopOverview({
           : to
             ? dict.period_to.replace("{to}", to)
             : dict.period_all;
-    return `${period} ${dict.period_product.replace("{product}", product)}`;
-  }, [range, productKey, productOptions, dict]);
+    return `${period} ${dict.period_product.replace("{product}", products)}`;
+  }, [range, productKeys, productOptions, locale, dict]);
 
   const handlePreset = (next: PeriodPreset) => {
     setPreset(next);
@@ -184,18 +176,20 @@ export default function ShopOverview({
       </header>
 
       <section className={styles.filters} aria-label={dict.filters_label}>
-        <div className={styles.presets} role="group" aria-label={dict.period_label}>
-          {PERIOD_PRESETS.map((option) => (
-            <Button
-              key={option}
-              size="sm"
-              variant={preset === option ? "primary" : "outline"}
-              aria-pressed={preset === option}
-              onClick={() => handlePreset(option)}>
-              {dict.presets[option]}
-            </Button>
-          ))}
-        </div>
+        <Field label={dict.period_label} className={styles.periodField}>
+          <div className={styles.presets} role="group" aria-label={dict.period_label}>
+            {PERIOD_PRESETS.map((option) => (
+              <Button
+                key={option}
+                size="sm"
+                variant={preset === option ? "primary" : "outline"}
+                aria-pressed={preset === option}
+                onClick={() => handlePreset(option)}>
+                {dict.presets[option]}
+              </Button>
+            ))}
+          </div>
+        </Field>
         <div className={styles.fields}>
           <Field label={dict.from_label} className={styles.dateField}>
             <DateInput
@@ -216,11 +210,14 @@ export default function ShopOverview({
             />
           </Field>
           <Field label={dict.product_label} className={styles.productField}>
-            <Select
-              options={productOptions}
-              value={productKey}
-              onChange={setProductKey}
-              title={dict.product_label}
+            <MultiSelect
+              availableItems={productOptions}
+              selectedItems={productKeys}
+              onChange={setProductKeys}
+              placeholder={dict.product_placeholder}
+              searchPlaceholder={dict.product_search}
+              noSelectionLabel={dict.all_products_selected}
+              mobileDrawerTitle={dict.product_label}
             />
           </Field>
         </div>

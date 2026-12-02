@@ -18,7 +18,7 @@ export type OverviewMetric = "units" | "amount";
 export interface OverviewFilters {
   from?: Date;
   to?: Date;
-  productKey?: string;
+  productKeys?: string[];
 }
 
 export interface OverviewLine {
@@ -218,7 +218,8 @@ export function buildOverviewLines(
     const feeShares = splitByItem(getOrderFeeCents(order, paymentTotals), weights);
 
     return order.items.flatMap((item, index) => {
-      if (filters.productKey && getItemProductKey(item) !== filters.productKey) return [];
+      const { productKeys } = filters;
+      if (productKeys?.length && !productKeys.includes(getItemProductKey(item))) return [];
       const bucket = getItemBucket(item.status);
       return {
         order,

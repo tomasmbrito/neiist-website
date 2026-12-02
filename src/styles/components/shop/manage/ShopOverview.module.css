@@ -31,9 +31,13 @@
 .filters {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 1rem 1.5rem;
+}
+
+.periodField {
+  width: auto;
 }
 
 .presets {
@@ -45,7 +49,7 @@
 .fields {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: 1rem;
 }
 
@@ -54,7 +58,7 @@
 }
 
 .productField {
-  width: 15rem;
+  width: 20rem;
 }
 
 .toolbar {
